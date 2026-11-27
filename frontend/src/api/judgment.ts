@@ -3,7 +3,7 @@
  * 화면이 읽는 칸만 확인한다. 나머지 칸은 버리므로 B2가 칸을 더해도 화면은 깨지지 않는다.
  * 서버가 아직 없으면 경로가 404 라 isJudgmentApiMissing 으로 "연결 전"을 가려낸다. 경로가 생기면 고칠 곳이 없다.
  */
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { ApiContractError, ApiRequestError, isPermanentError, requestJson } from "./client";
 
@@ -288,6 +288,41 @@ export const judgmentViewQuery = (id: string, version: number) =>
 
 export const postJudgmentReview = (id: string, body: ReviewEventRequest) =>
   call(reviewEventSchema, `${job(id)}/reviews`, send(body));
+
+/**
+ * 판정 한 줄 처리(useMutation 옵션). 화면이 본 버전과 그 줄의 마지막 처리 번호를 함께 보내, 서버가 어긋난 처리를 409 로 거절하게 한다.
+ * 성공하면 의견 초안을 비우고 판정을 다시 받는다. 409 면 판정만 다시 받고 초안은 그대로 둔다
+ * (새 판정이면 위쪽 띠가, 다른 검토자의 처리면 이 줄의 새 상태가 뜬다). 다른 실패는 초안만 남긴다.
+ */
+export function reviewMutationOptions(
+  client: QueryClient,
+  { docId, view, findingId, reviewer, onDraft }: {
+    docId: string;
+    view: JudgmentView;
+    findingId: string;
+    reviewer: string;
+    onDraft: (text: string) => void;
+  },
+) {
+  return {
+    mutationFn: ({ action, comment }: { action: ReviewAction; comment: string | null }) =>
+      postJudgmentReview(docId, {
+        finding_id: findingId,
+        action,
+        comment,
+        reviewer,
+        seen_version: view.version,
+        seen_event_id: view.reviews[findingId]?.last_event_id ?? null,
+      }),
+    onSuccess: () => {
+      onDraft("");
+      return client.invalidateQueries({ queryKey: judgmentKeys.all(docId) });
+    },
+    onError: (error: Error) => {
+      if (isVersionConflict(error)) void client.invalidateQueries({ queryKey: judgmentKeys.all(docId) });
+    },
+  };
+}
 
 /** A2 경로. 추출값을 판정으로 넘겨 넘김 기록을 만든다 */
 export const postToJudgment = (id: string, reviewer: string) =>

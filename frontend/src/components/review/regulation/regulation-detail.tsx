@@ -5,8 +5,7 @@ import { useState } from "react";
 import { ApiRequestError } from "@/api/client";
 import {
   isVersionConflict,
-  judgmentKeys,
-  postJudgmentReview,
+  reviewMutationOptions,
   type Finding,
   type JudgmentView,
   type ReviewAction,
@@ -167,25 +166,8 @@ export function ReviewControls({
   const [missing, setMissing] = useState<"comment" | "reviewer" | null>(null);
   const review = view.reviews[finding.id];
 
-  const mutation = useMutation({
-    mutationFn: ({ action, comment }: { action: ReviewAction; comment: string | null }) =>
-      postJudgmentReview(docId, {
-        finding_id: finding.id,
-        action,
-        comment,
-        reviewer,
-        seen_version: view.version,
-        seen_event_id: review?.last_event_id ?? null,
-      }),
-    onSuccess: () => {
-      onDraft("");
-      return client.invalidateQueries({ queryKey: judgmentKeys.all(docId) });
-    },
-    onError: (error) => {
-      // 새 판정이면 위쪽 띠가, 다른 검토자의 처리면 이 줄의 새 상태가 뜨게 다시 받는다. 쓰던 의견은 지우지 않는다
-      if (isVersionConflict(error)) void client.invalidateQueries({ queryKey: judgmentKeys.all(docId) });
-    },
-  });
+  // 본 버전·마지막 처리 번호를 보내고, 409 면 다시 받되 쓰던 의견은 지우지 않는다 (reviewMutationOptions)
+  const mutation = useMutation(reviewMutationOptions(client, { docId, view, findingId: finding.id, reviewer, onDraft }));
 
   const locked = lock !== null || mutation.isPending;
 
