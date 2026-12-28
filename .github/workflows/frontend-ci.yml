@@ -52,6 +52,9 @@ jobs:
       - name: Run validation component tests
         run: node --test frontend/tests/a2-validation.test.cjs
 
+      - name: Run review conflict tests
+        run: node --test frontend/tests/review-conflict.test.cjs
+
       - name: Build default air-gapped static export
         run: pnpm --dir frontend run build
 

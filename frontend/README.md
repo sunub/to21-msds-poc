@@ -26,7 +26,7 @@
 
 | 영역 | 지표 / 검증 결과 | 근거 문서·명령 |
 |---|---|---|
-| **자동화 테스트** | **13개 테스트 파일 · 107개 케이스 100% 통과** (`src/lib/*.test.ts` 12개 102건 + `tests/a2-validation.test.cjs` 5건) | `pnpm test` · `node --test tests/a2-validation.test.cjs` |
+| **자동화 테스트** | **14개 테스트 파일 · 111개 케이스 100% 통과** (`src/lib/*.test.ts` 12개 102건 + `tests/a2-validation.test.cjs` 5건 + `tests/review-conflict.test.cjs` 4건) | `pnpm test` · `node --test tests/a2-validation.test.cjs tests/review-conflict.test.cjs` |
 | **번들 분할 (`pdfjs-dist`)** | `/review/` 초기 JS **1,281.3 KB → 844.6 KB (-34.1% Raw / -33.3% Gzip)**, 비-PDF 라우트 `pdfjs` 로드 **0 KB** | [QUALITY-AUDIT.md §1](./docs/QUALITY-AUDIT.md#1-정적-export-번들-분석-및-pdfjs-dist-동적-분할-효과) |
 | **WCAG 2.2 AA (`axe-core`)** | 11개 핵심 화면 감사: **Before 9건 위반(Critical 1종·Serious 2종) → After 0건 위반** (318개 규칙 통과) + WAI-ARIA Tabs 키보드(`ArrowLeft/Right/Home/End`, roving `tabIndex`) 검증 | [QUALITY-AUDIT.md §2](./docs/QUALITY-AUDIT.md#2-웹-접근성-감사--wcag-22-aa-axe-coreplaywright) |
 | **보안 경계 (CSP & 동일 출처)** | 정적 CSP(`public/_headers`, `vercel.json`) 적용 후 Zod v4 `jitless` 전환으로 **CSP 위반 11/11 → 0/11**, 외부 네트워크 요청 **0건** | [QUALITY-AUDIT.md §3](./docs/QUALITY-AUDIT.md#3-보안-헤더csp-및-동일-출처air-gapped-검증) |
@@ -43,10 +43,10 @@
 cd frontend
 pnpm install --frozen-lockfile
 
-# 1. 타입 체크 & 자동화 테스트 (13개 파일 / 107개 테스트)
+# 1. 타입 체크 & 자동화 테스트 (14개 파일 / 111개 테스트)
 pnpm run typecheck
 pnpm run test
-node --test tests/a2-validation.test.cjs
+node --test tests/a2-validation.test.cjs tests/review-conflict.test.cjs
 
 # 2. 기본 폐쇄망(온프레미스) 정적 빌드 — 데모 대역 코드 0% 포함
 pnpm run build
